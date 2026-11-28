@@ -1,39 +1,36 @@
 /**
- * Hero: título digitado como máquina de escrever, glitch no DEV,
+ * Hero: título no efeito Matrix (cada letra procura até travar), glitch no DEV,
  * terminal digitando e rabisco entrando em sequência.
  */
 import { gsap } from 'gsap';
 import { initCodeRain } from './codeRain';
 import { navIntro } from './navIntro';
+import { wait, $, split, blank, decode } from './textfx';
 
 // só em desenvolvimento: deixa o GSAP acessível no console para depurar a abertura
 if (import.meta.env.DEV) (window as unknown as { gsap: typeof gsap }).gsap = gsap;
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s);
 
-/** Quebra o texto em <span class="ch"> com largura travada (em em) para nada "pular" enquanto digita. */
-function split(el: HTMLElement) {
-  const text = el.dataset.scramble ?? el.textContent ?? '';
-  el.textContent = '';
-  const chars = [...text].map((c) => {
-    const s = document.createElement('span');
-    s.className = 'ch';
-    s.textContent = c;
-    el.appendChild(s);
-    return s;
+/** Carregamento estilo terminal: spinner + barra de progresso + %, com umas "travadinhas" realistas. */
+function loadBar(p: HTMLElement, ms = 1500) {
+  const spin = $('[data-spin]', p), bar = $('[data-bar]', p), pct = $('[data-pct]', p);
+  const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+  const N = 16;
+  return new Promise<void>((done) => {
+    const t0 = performance.now();
+    let f = 0;
+    const tick = () => {
+      const t = Math.min((performance.now() - t0) / ms, 1);
+      // curva com duas pausas (como build de verdade) e final rápido
+      const v = t < .35 ? t / .35 * .42 : t < .55 ? .42 + (t - .35) * .2 : t < .8 ? .46 + (t - .55) / .25 * .4 : .86 + (t - .8) / .2 * .14;
+      const fill = Math.round(v * N);
+      if (spin) spin.textContent = frames[f++ % frames.length];
+      if (bar) bar.textContent = `[${'█'.repeat(fill)}${'░'.repeat(N - fill)}]`;
+      if (pct) pct.textContent = `${Math.round(v * 100)}%`;
+      t < 1 ? setTimeout(tick, 70) : done();
+    };
+    tick();
   });
-  const fs = parseFloat(getComputedStyle(el).fontSize);
-  chars.forEach((s) => (s.style.width = `${s.getBoundingClientRect().width / fs}em`));
-  return chars;
-}
-
-/** Máquina de escrever (só na entrada): as letras aparecem uma a uma, sem cursor no título. */
-async function typeChars(chars: HTMLElement[], speed = 90) {
-  for (const c of chars) {
-    c.textContent = c.dataset.final ?? '';
-    await wait(speed + Math.random() * speed * 0.5);
-  }
 }
 
 /** Largura real do texto = soma das letras (o bloco em si estica até a largura do título). */
@@ -131,7 +128,7 @@ export async function initHero() {
   // prepara: terminal vazio e letras do título em branco (guardando a letra final de cada uma)
   const termParts = [...hero.querySelectorAll<HTMLElement>('.hero__term [data-type]')];
   termParts.forEach((p) => (p.textContent = ''));
-  [...devChars, ...feChars].forEach((c) => { c.dataset.final = c.textContent ?? ''; c.textContent = ' '; });
+  blank([...devChars, ...feChars]);
 
   // ---------- Abertura ----------
   await intro(hero);
@@ -142,22 +139,29 @@ export async function initHero() {
 
   // 1) terminal digita a linha inteira (rápido)
   for (const p of termParts) await type(p, p.dataset.type ?? '', 16);
-  await wait(120);
-  // 2) DEV digitado (o cursor fica só no terminal, depois do "npm run dev")
+  // o cursor fica piscando no fim do "npm run dev" (pra sempre)
+  await wait(450);
+  // 2) DEV aparece no efeito Matrix, letra por letra
   title?.classList.add('is-ready');
-  await typeChars(devChars, 130);
-  await wait(160);
-  // 3) FRONT-END digitado
-  await typeChars(feChars, 70);
-  // 4) ready
+  await decode(devChars, { tick: 50, min: 8, max: 12 });
+  await wait(220);
+  // 3) FRONT-END no mesmo efeito
+  await decode(feChars, { tick: 40, min: 5, max: 8 });
+  // 4) terminou o FRONT-END → o grafite risca embaixo
   await wait(250);
-  $('[data-ok]', hero)?.classList.add('is-on');
-  // 5) no fim de tudo, o grafite sublinha o FRONT-END
-  await wait(500);
   $('.hero__strike', hero)?.classList.add('is-on');
+  // 5) depois do grafite: carregamento (spinner + barra) → ready
+  await wait(1000);
+  const ok = $('[data-ok]', hero);
+  if (ok) {
+    ok.classList.add('is-on', 'is-loading');
+    await loadBar(ok, 1500);
+    await wait(150);
+    ok.classList.remove('is-loading');
+  }
   // 6) só depois do texto todo: o menu desce com a bolinha de fogo → puxa FORASTEIRA → abre inteiro
   //    (medido agora, no tamanho atual da tela)
-  await wait(650);
+  await wait(600);
   navIntro();
 
   // glitch de tempos em tempos e ao passar o mouse no título

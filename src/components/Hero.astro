@@ -69,7 +69,10 @@ import heroImg from '../assets/hero-raffaela.webp';
     </h1>
 
     <p class="hero__ok" data-ok aria-hidden="true">
-      <span class="ok">✓</span> ready in <b>0.42s</b> <span class="t-dim">— compilado com café e criatividade</span>
+      <!-- 1º: carregamento (spinner + barra + %), só com animação -->
+      <span class="ok-load"><span class="ok-spin" data-spin>⠋</span> compilando <span class="ok-bar" data-bar>[░░░░░░░░░░░░░░░░]</span> <span class="ok-pct" data-pct>0%</span></span>
+      <!-- 2º: pronto -->
+      <span class="ok-done"><span class="ok">✓</span> ready in <b>0.42s</b> <span class="t-dim">— compilado com estratégia e criatividade</span></span>
     </p>
   </div>
 </section>
@@ -157,6 +160,7 @@ import heroImg from '../assets/hero-raffaela.webp';
   @keyframes blink { 50% { opacity: 0; } }
 
   .hero__title {
+    position: relative;
     font-family: var(--font-impact); font-weight: 900; text-transform: uppercase;
     font-size: clamp(8rem, min(42vw, 30svh), 21rem); /* = altura do DEV */
     line-height: .8; letter-spacing: .005em;
@@ -216,6 +220,23 @@ import heroImg from '../assets/hero-raffaela.webp';
   .hero__ok .ok { color: #3DDC84; font-weight: 700; }
   .hero__ok b { color: var(--fire); }
   @media (max-width: 559.98px) { .hero__ok .t-dim { display: none; } }
+  /* carregamento antes do ready: só aparece enquanto .is-loading */
+  .ok-load { display: none; color: var(--muted); }
+  .hero__ok:global(.is-loading) .ok-load { display: inline; }
+  .hero__ok:global(.is-loading) .ok-done { display: none; }
+  .ok-spin { color: var(--fire); display: inline-block; width: 1ch; }
+  .ok-bar { color: var(--fire); letter-spacing: -.02em; }
+  .ok-pct { color: var(--ink); display: inline-block; min-width: 4ch; }
+  .ok-done { display: inline-block; }
+  :global(.js-anim) .hero__ok:not(:global(.is-loading)) .ok-done { animation: ok-in .45s var(--ease-out) both; }
+  @keyframes ok-in { from { opacity: 0; transform: translateY(4px); } }
+
+  /* efeito Matrix: a letra "procurando" brilha em laranja (DEV) ou no tom claro da chuva (FRONT-END) */
+  .hero__title :global(.ch.is-seek) { color: var(--fire-hi); text-shadow: 0 0 .22em var(--glow); opacity: .92; }
+  .hero__fe :global(.ch.is-seek) { color: #FFE3D9; text-shadow: 0 0 .25em rgba(255, 106, 61, .6); }
+  /* ao travar na letra certa: um flash rápido */
+  .hero__title :global(.ch.is-lock) { animation: ch-lock .4s ease-out; }
+  @keyframes ch-lock { from { text-shadow: 0 0 .35em rgba(255, 255, 255, .9); filter: brightness(1.7); } }
   /* ---------- Desktop: foto à direita, título à esquerda ---------- */
   @media (min-width: 1024px) {
     .hero { justify-content: center; padding-bottom: 12svh; }
