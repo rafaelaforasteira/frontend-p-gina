@@ -1,7 +1,7 @@
 /**
  * MANIFESTO — entrada única: quando a frase aparece na tela, roda uma vez e acabou
  * (não acompanha a rolagem, não volta ao subir):
- *   linha 1 → linha 2 (cada uma surgindo do desfoque) → grafite em "realidades" e "visuais."
+ *   linha 1 → linha 2 (cada uma surgindo do desfoque) → grafite em "realidades" e "visuais." → subheadline
  */
 import { wait, $ } from './textfx';
 
@@ -23,6 +23,8 @@ export function initManifesto() {
       v.classList.add('is-drawn');
       await wait(160);
     }
+    await wait(150);
+    $('[data-mf-sub]', sec)?.classList.add('is-in');
   };
 
   // dispara assim que a frase entra um pouco na tela (12% acima da borda de baixo)
