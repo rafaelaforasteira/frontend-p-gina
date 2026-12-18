@@ -1,18 +1,20 @@
 ---
 /**
  * MANIFESTO — segunda dobra: "Transformando ideias complexas em realidades visuais."
- * Centralizada, 2 linhas, logo abaixo do hero. Entrada única: quando a frase aparece na tela,
+ * Centralizada, 3 linhas, logo abaixo do hero, com a subheadline embaixo. Entrada única: quando a frase aparece na tela,
  * cada linha sai do desfoque (com as letras se aproximando), uma depois da outra, e no fim o
- * grafite sublinha "realidades visuais." — roda uma vez e acabou (ver scripts/manifesto.ts).
+ * grafite sublinha "realidades visuais."; só então entra a subheadline. Roda uma vez e acabou
+ * (ver scripts/manifesto.ts).
  */
 ---
 <section id="manifesto" class="mf" data-manifesto aria-labelledby="mf-title">
   <span class="mf__neon" aria-hidden="true"></span>
 
-  <!-- 2 linhas: "Transformando ideias complexas" / "em realidades visuais." -->
+  <!-- 3 linhas, cada uma com o seu grupo de cor: branco / cinza + branco / laranja -->
   <h2 id="mf-title" class="mf__title">
-    <span class="mf__line" data-mf-in>Transformando <span class="mf__complex">ideias complexas</span></span>
-    <span class="mf__line" data-mf-in>em
+    <span class="mf__line" data-mf-in>Transformando</span>
+    <span class="mf__line" data-mf-in><span class="mf__complex">ideias complexas</span> em</span>
+    <span class="mf__line" data-mf-in>
       <span class="mf__vis">realidades<svg class="mf__spray" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 44 C 120 34, 260 30, 380 34 S 540 30, 596 22" /><path class="drip" pathLength="1" d="M210 33 v 26" /></svg></span>
       <span class="mf__vis">visuais.<svg class="mf__spray" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 40 C 140 30, 300 36, 440 30 S 560 24, 596 20" /><path class="drip" pathLength="1" d="M470 28 v 30" /></svg></span>
     </span>
@@ -54,12 +56,12 @@
     background: radial-gradient(closest-side, rgba(240, 60, 26, .14), rgba(240, 60, 26, .04) 55%, transparent 100%);
   }
 
-  /* só a primeira letra maiúscula (como está no HTML), 2 linhas fixas e centralizadas */
+  /* só a primeira letra maiúscula (como está no HTML), 3 linhas fixas e centralizadas */
   .mf__title {
     font-family: var(--font-impact); font-weight: 900;
-    /* a linha mais longa ("Transformando ideias complexas") mede ~W em: o min() garante que ela
-       sempre caiba na tela, então são sempre 2 linhas, inclusive no celular */
-    font-size: min(clamp(1.9rem, .8rem + 4.4vw, 5.75rem), calc((100vw - 2 * var(--gutter)) / 15));
+    /* a linha mais longa ("ideias complexas em") mede ~8,33em (~9,7em com o espaçamento inicial
+       da animação): o min() garante que ela sempre caiba na tela, então são sempre 3 linhas */
+    font-size: min(clamp(1.9rem, .8rem + 4.4vw, 5.75rem), calc((100vw - 2 * var(--gutter)) / 9.8));
     line-height: 1; letter-spacing: .005em;
   }
   .mf__line { display: block; white-space: nowrap; }

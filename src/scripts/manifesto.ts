@@ -23,7 +23,8 @@ export function initManifesto() {
       v.classList.add('is-drawn');
       await wait(160);
     }
-    await wait(150);
+    // a subheadline só entra com a headline já completa (linhas assentadas e grafite riscado)
+    await wait(550);
     $('[data-mf-sub]', sec)?.classList.add('is-in');
   };
 
