@@ -5,7 +5,7 @@
 import { gsap } from 'gsap';
 import { initCodeRain } from './codeRain';
 import { navIntro } from './navIntro';
-import { wait, $, split, blank, decode } from './textfx';
+import { wait, $, split, blank, decodeWave } from './textfx';
 
 // só em desenvolvimento: deixa o GSAP acessível no console para depurar a abertura
 if (import.meta.env.DEV) (window as unknown as { gsap: typeof gsap }).gsap = gsap;
@@ -49,12 +49,11 @@ async function type(el: HTMLElement, text: string, speed = 60) {
 }
 
 /**
- * ABERTURA (~2,8s até o texto):
+ * ABERTURA (~0,8s até o texto):
  *   0,0  tela toda preta (cortina), rolagem travada
- *   0,2  cortina some → foto aparece CENTRALIZADA, desfocada, e vai ganhando nitidez
- *   1,3  foto desliza pro lugar dela (desktop: pra direita · celular: sobe)
- *   2,1  foto "puxa pra trás" (afasta até o tamanho final)
- *   2,8  neons acendem → resolve a promessa (o texto começa); o menu só entra no fim do texto
+ *   0,05 cortina some → foto aparece CENTRALIZADA, desfocada, e vai ganhando nitidez
+ *   0,35 foto desliza pro lugar dela (desktop: pra direita · celular: sobe) e já vai "puxando pra trás"
+ *   0,8  neons acendem → resolve a promessa (o texto começa) enquanto a foto termina de assentar
  */
 function intro(hero: HTMLElement) {
   return new Promise<void>((textStart) => {
@@ -78,15 +77,15 @@ function intro(hero: HTMLElement) {
 
     tl.set(stage, { x: off.x, y: off.y, scale: 1.18, transformOrigin: `50% ${fy * 100}%` }, 0)
       .set($('.hero__term', hero), { autoAlpha: 0 }, 0)
-      .fromTo(photo, { filter: 'blur(16px)' }, { filter: 'blur(0px)', duration: 1.4, ease: 'expo.out' }, 0.2)
-      .to(curtain, { opacity: 0, duration: 0.9, ease: 'power2.out' }, 0.2)
+      .fromTo(photo, { filter: 'blur(16px)' }, { filter: 'blur(0px)', duration: 0.8, ease: 'expo.out' }, 0.05)
+      .to(curtain, { opacity: 0, duration: 0.45, ease: 'power2.out' }, 0.05)
       // puxa pro lado…
-      .to(stage, { x: 0, y: 0, duration: 0.9, ease: 'expo.inOut' }, 1.3)
-      // …e depois puxa pra trás
-      .to(stage, { scale: 1, duration: 0.75, ease: 'expo.inOut' }, 2.1)
-      .from(hero.querySelectorAll('.hero__neon'), { opacity: 0, duration: 1, ease: 'power2.out', stagger: 0.12 }, 2.8)
-      .to($('.hero__term', hero), { autoAlpha: 1, duration: 0.2 }, 2.8)
-      .add(() => textStart(), 2.8);
+      .to(stage, { x: 0, y: 0, duration: 0.7, ease: 'expo.inOut' }, 0.35)
+      // …e, já no meio do caminho, puxa pra trás
+      .to(stage, { scale: 1, duration: 0.6, ease: 'expo.inOut' }, 0.6)
+      .from(hero.querySelectorAll('.hero__neon'), { opacity: 0, duration: 0.8, ease: 'power2.out', stagger: 0.08 }, 0.8)
+      .to($('.hero__term', hero), { autoAlpha: 1, duration: 0.15 }, 0.8)
+      .add(() => textStart(), 0.8);
 
     // o menu fica escondido até o texto todo terminar (ver initHero)
     gsap.set('.nav__bar', { autoAlpha: 0 });
@@ -137,32 +136,29 @@ export async function initHero() {
   const rain = $<HTMLCanvasElement>('[data-rain]', hero);
   if (rain) initCodeRain(rain);
 
-  // 1) terminal digita a linha inteira (rápido)
-  for (const p of termParts) await type(p, p.dataset.type ?? '', 16);
+  // 1) terminal digita a linha inteira (bem rápido)
+  for (const p of termParts) await type(p, p.dataset.type ?? '', 6);
   // o cursor fica piscando no fim do "npm run dev" (pra sempre)
-  await wait(450);
-  // 2) DEV aparece no efeito Matrix, letra por letra
+  await wait(80);
+  // 2) DEV e FRONT-END em "onda": todas as letras embaralham juntas e travam da esquerda
+  //    pra direita; o FRONT-END começa logo depois do DEV, sobrepondo
   title?.classList.add('is-ready');
-  await decode(devChars, { tick: 50, min: 8, max: 12 });
-  await wait(220);
-  // 3) FRONT-END no mesmo efeito
-  await decode(feChars, { tick: 40, min: 5, max: 8 });
-  // 4) terminou o FRONT-END → o grafite risca embaixo
-  await wait(250);
+  const devDone = decodeWave(devChars, { first: 200, step: 90 });
+  await wait(160);
+  await decodeWave(feChars, { first: 220, step: 45 });
+  await devDone;
+  // 3) terminou o FRONT-END → o grafite risca embaixo e o menu já começa a descer
   $('.hero__strike', hero)?.classList.add('is-on');
-  // 5) depois do grafite: carregamento (spinner + barra) → ready
-  await wait(1000);
+  // o menu desce com a bolinha de fogo → puxa FORASTEIRA → abre inteiro (medido agora, no tamanho atual)
+  navIntro()?.timeScale(1.6);
+  // 4) junto com o menu: carregamento curtinho (spinner + barra) → ready
+  await wait(350);
   const ok = $('[data-ok]', hero);
   if (ok) {
     ok.classList.add('is-on', 'is-loading');
-    await loadBar(ok, 1500);
-    await wait(150);
+    await loadBar(ok, 700);
     ok.classList.remove('is-loading');
   }
-  // 6) só depois do texto todo: o menu desce com a bolinha de fogo → puxa FORASTEIRA → abre inteiro
-  //    (medido agora, no tamanho atual da tela)
-  await wait(600);
-  navIntro();
 
   // glitch de tempos em tempos e ao passar o mouse no título
   const glitch = () => { dev.classList.add('is-glitch'); setTimeout(() => dev.classList.remove('is-glitch'), 450); };

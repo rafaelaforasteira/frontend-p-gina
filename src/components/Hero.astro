@@ -236,7 +236,7 @@ import heroImg from '../assets/hero-raffaela.webp';
   .hero__fe :global(.ch.is-seek) { color: #FFE3D9; text-shadow: 0 0 .25em rgba(255, 106, 61, .6); }
   /* ao travar na letra certa: um flash rápido */
   .hero__title :global(.ch.is-lock) { animation: ch-lock .4s ease-out; }
-  @keyframes ch-lock { from { text-shadow: 0 0 .35em rgba(255, 255, 255, .9); filter: brightness(1.7); } }
+  @keyframes ch-lock { from { text-shadow: 0 0 .35em rgba(255, 255, 255, .9); filter: brightness(1.7); transform: translateY(.08em) scale(1.06); } }
   /* ---------- Desktop: foto à direita, título à esquerda ---------- */
   @media (min-width: 1024px) {
     .hero { justify-content: center; padding-bottom: 12svh; }

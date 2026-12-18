@@ -56,6 +56,35 @@ export function blank(chars: HTMLElement[]) {
  */
 export const SEEK_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/{}[]=+#$&';
 export const SEEK_LOWER = 'abcdefghijklmnopqrstuvwxyz0123456789<>/{}[]=+#$&';
+/**
+ * Variação "onda": todas as letras embaralham AO MESMO TEMPO e vão travando da esquerda
+ * para a direita (cada uma `step` ms depois da anterior). Bem mais rápido que o decode.
+ */
+export function decodeWave(chars: HTMLElement[], { tick = 32, first = 220, step = 55, glyphs = SEEK_UPPER } = {}) {
+  const SEEK = [...glyphs];
+  const t0 = performance.now();
+  chars.forEach((c) => c.classList.add('is-seek'));
+  return new Promise<void>((done) => {
+    const frame = () => {
+      const t = performance.now() - t0;
+      let left = 0;
+      chars.forEach((c, i) => {
+        if (!c.classList.contains('is-seek')) return;
+        if (t >= first + i * step) {
+          c.textContent = c.dataset.final ?? '';
+          c.classList.remove('is-seek');
+          c.classList.add('is-lock');
+        } else {
+          left++;
+          c.textContent = SEEK[(Math.random() * SEEK.length) | 0];
+        }
+      });
+      left ? setTimeout(frame, tick) : done();
+    };
+    frame();
+  });
+}
+
 export async function decode(chars: HTMLElement[], { tick = 45, min = 6, max = 11, glyphs = SEEK_UPPER } = {}) {
   const SEEK = [...glyphs];
   for (const c of chars) {
