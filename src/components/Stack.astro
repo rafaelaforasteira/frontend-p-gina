@@ -1,0 +1,208 @@
+---
+/**
+ * STACK — terceira dobra: "Tecnologias que domino".
+ * Uma fileira de pastas de vidro (uma por grupo). Dentro de cada pasta, cartões com o ícone
+ * de cada tecnologia aparecem por cima da borda; ao passar o mouse (ou focar/tocar), os
+ * cartões sobem um pouco para fora da pasta, sem sair dela.
+ * Entrada: uma vez só, quando a seção aparece (ver scripts/stack.ts).
+ * Ícones: simple-icons (lidos no build, nada vai para o navegador além do SVG).
+ */
+import {
+  siReact, siNextdotjs, siTypescript, siJavascript,
+  siHtml5, siCss, siTailwindcss,
+  siGsap, siGit, siGithub, siVercel,
+} from 'simple-icons';
+
+type Tech = { name: string; path: string };
+const icon = (name: string, i: { path: string }): Tech => ({ name, path: i.path });
+
+// Playwright não está no simple-icons: um "play" dentro de um círculo, no mesmo estilo.
+const playwright: Tech = {
+  name: 'Playwright',
+  path: 'M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm0 2.4a9.6 9.6 0 1 1 0 19.2 9.6 9.6 0 0 1 0-19.2ZM9.6 7.2v9.6l7.2-4.8-7.2-4.8Z',
+};
+
+const folders: { name: string; techs: Tech[] }[] = [
+  { name: 'front-end', techs: [icon('React', siReact), icon('Next.js', siNextdotjs), icon('TypeScript', siTypescript), icon('JavaScript', siJavascript)] },
+  { name: 'estilo', techs: [icon('HTML', siHtml5), icon('CSS', siCss), icon('Tailwind CSS', siTailwindcss)] },
+  { name: 'animação e testes', techs: [icon('GSAP', siGsap), playwright] },
+  { name: 'ferramentas', techs: [icon('Git', siGit), icon('GitHub', siGithub), icon('Vercel', siVercel)] },
+];
+
+const extras = ['Node.js', 'NestJS', 'APIs REST', 'SQL'];
+---
+<section id="stack" class="st" data-stack aria-labelledby="st-title">
+  <span class="st__neon" aria-hidden="true"></span>
+
+  <h2 id="st-title" class="st__title">Tecnologias que domino</h2>
+
+  <ul class="st__row" role="list">
+    {folders.map((f, k) => (
+      <li class="fd" style={`--k:${k}`} tabindex="0" aria-label={`${f.name}: ${f.techs.map((t) => t.name).join(', ')}`}>
+        <span class="fd__back" aria-hidden="true"></span>
+        <ul class="fd__cards" role="list" style={`--n:${f.techs.length}`} aria-hidden="true">
+          {f.techs.map((t, i) => (
+            <li class="fd__card" style={`--i:${i}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.path} /></svg>
+              <span>{t.name}</span>
+            </li>
+          ))}
+        </ul>
+        <div class="fd__front" aria-hidden="true">
+          <span class="fd__name">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m10 8 4 4-4 4" /></svg>
+            {f.name}
+          </span>
+          <span class="fd__count">{f.techs.length} {f.techs.length > 1 ? 'itens' : 'item'}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <p class="st__extra">Também tenho familiaridade com <strong>{extras.slice(0, -1).join(', ')}</strong> e <strong>{extras.at(-1)}</strong>.</p>
+</section>
+
+<script>
+  import { initStack } from '../scripts/stack';
+  initStack();
+</script>
+
+<style>
+  .st {
+    position: relative; isolation: isolate;
+    padding: clamp(1rem, 4svh, 3rem) 0 clamp(4rem, 14svh, 9rem);
+    scroll-margin-top: 4rem;
+  }
+  .st__neon {
+    position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
+    width: 90vw; height: 60vh; left: 50%; top: 55%; translate: -50% -50%;
+    background: radial-gradient(closest-side, rgba(240, 60, 26, .12), rgba(240, 60, 26, .03) 60%, transparent);
+  }
+  .st__title {
+    margin: 0 0 clamp(2rem, 6svh, 3.5rem); padding: 0 var(--gutter); text-align: center;
+    font-family: var(--font-impact); font-weight: 900; line-height: 1;
+    font-size: clamp(2.2rem, 1rem + 4vw, 4.5rem);
+  }
+
+  /* ---------- fileira de pastas: 4 lado a lado; no celular vira um carrossel com scroll ---------- */
+  .st__row {
+    list-style: none; margin: 0 auto; padding: 0 var(--gutter);
+    max-width: var(--max);
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 2rem);
+  }
+  @media (max-width: 1023px) {
+    .st__row {
+      grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(72vw, 320px);
+      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+      padding-block: 1.5rem; scroll-padding-inline: var(--gutter);
+    }
+    .st__row::-webkit-scrollbar { display: none; }
+    .fd { scroll-snap-align: start; }
+  }
+
+  /* ---------- a pasta ---------- */
+  .fd {
+    --r: clamp(16px, 1.6vw, 24px);
+    position: relative; aspect-ratio: 1 / .95; outline: none; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* fundo da pasta, com a aba em cima à esquerda */
+  .fd__back {
+    position: absolute; inset: 14% 0 0; border-radius: var(--r);
+    background: linear-gradient(170deg, #2a1712, #140c0a 70%);
+    border: 1px solid var(--line);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9);
+  }
+  .fd__back::before {
+    content: ''; position: absolute; left: -1px; bottom: calc(100% - 1px); width: 46%; height: 9%;
+    background: #2a1712; border: 1px solid var(--line); border-bottom: 0;
+    border-radius: calc(var(--r) * .7) calc(var(--r) * .7) 0 0;
+  }
+
+  /* cartões dentro da pasta, em leque, aparecendo por cima da borda da frente */
+  .fd__cards { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+  .fd__card {
+    --mid: calc((var(--n) - 1) / 2);
+    --d: calc(var(--i) - var(--mid));            /* distância do centro: -1,5 … 1,5 */
+    position: absolute; left: 50%; top: 4%; width: 38%; aspect-ratio: 3 / 4;
+    margin-left: -19%;
+    display: flex; flex-direction: column; align-items: center; gap: .55em;
+    padding-top: 18%;
+    border-radius: calc(var(--r) * .7);
+    background: linear-gradient(165deg, #1d1715, #0e0c0b);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .8);
+    color: var(--ink);
+    transform: translateX(calc(var(--d) * 40%)) translateY(calc(var(--d) * var(--d) * 4%)) rotate(calc(var(--d) * 7deg));
+    transition: transform .55s var(--ease-expo), border-color .3s, box-shadow .4s;
+  }
+  .fd__card svg { width: 40%; height: auto; fill: currentColor; filter: drop-shadow(0 0 10px rgba(255, 106, 61, 0)); transition: color .3s, filter .3s; }
+  .fd__card span { font-family: var(--font-mono); font-size: clamp(.62rem, .55rem + .25vw, .78rem); color: var(--muted); }
+
+  /* frente de vidro: deixa ver os cartões borrados por trás */
+  .fd__front {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+    border-radius: var(--r);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 35%),
+      linear-gradient(160deg, rgba(240, 60, 26, .26), rgba(150, 34, 14, .22) 55%, rgba(40, 14, 8, .45));
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 24px 50px -24px rgba(240, 60, 26, .45);
+    display: flex; align-items: flex-end; justify-content: space-between; gap: .6rem;
+    padding: clamp(.8rem, 1.4vw, 1.2rem);
+    transform-origin: 50% 100%;
+    transition: transform .55s var(--ease-expo), box-shadow .4s;
+  }
+  .fd__name {
+    display: inline-flex; align-items: center; gap: .45em;
+    font-family: var(--font-text); font-weight: 500; font-size: clamp(.9rem, .8rem + .35vw, 1.1rem); color: var(--ink);
+  }
+  .fd__name svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .fd__count {
+    flex: none; font-family: var(--font-mono); font-size: .7rem; color: var(--ink);
+    padding: .4em .8em; border-radius: 99px; background: rgba(10, 10, 10, .75);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+
+  /* ---------- hover / foco: os cartões sobem um pouco para fora (sem sair) e abrem o leque ---------- */
+  .fd:hover .fd__card, .fd:focus-visible .fd__card, .fd:active .fd__card {
+    transform: translateX(calc(var(--d) * 46%)) translateY(calc(-14% + var(--d) * var(--d) * 4%)) rotate(calc(var(--d) * 8deg));
+    border-color: rgba(255, 106, 61, .35);
+  }
+  .fd:hover .fd__card svg, .fd:focus-visible .fd__card svg { color: var(--fire-hi); filter: drop-shadow(0 0 10px rgba(255, 106, 61, .55)); }
+  .fd:hover .fd__front, .fd:focus-visible .fd__front { transform: rotateX(8deg) translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 28px 60px -20px rgba(240, 60, 26, .6); }
+  .fd:focus-visible .fd__back { outline: 2px solid var(--focus); outline-offset: 4px; }
+  /* cada cartão sobe com um pequeno atraso em cascata */
+  .fd__card { transition-delay: calc(var(--i) * 30ms); }
+
+  .st__extra {
+    margin: clamp(2rem, 5svh, 3rem) auto 0; padding: 0 var(--gutter); max-width: 60ch; text-align: center;
+    font-size: clamp(.95rem, .9rem + .2vw, 1.1rem); color: var(--muted);
+  }
+  .st__extra strong { color: var(--ink); font-weight: 500; }
+
+  /* ---------- entrada (só com motion, uma vez) ---------- */
+  :global(.js-anim) .st__title { opacity: 0; transform: translateY(16px); }
+  :global(.js-anim) .fd { opacity: 0; transform: translateY(40px); }
+  :global(.js-anim) .fd .fd__card { transform: translateY(45%) scale(.9); }
+  :global(.js-anim) .st__extra { opacity: 0; }
+  :global(.js-anim) .st:global(.is-in) .st__title { opacity: 1; transform: none; transition: opacity .6s var(--ease-out), transform .8s var(--ease-expo); }
+  :global(.js-anim) .st:global(.is-in) .fd {
+    opacity: 1; transform: none;
+    transition: opacity .6s var(--ease-out) calc(.15s + var(--k) * .1s), transform .9s var(--ease-expo) calc(.15s + var(--k) * .1s);
+  }
+  :global(.js-anim) .st:global(.is-in) .fd .fd__card {
+    transform: translateX(calc(var(--d) * 40%)) translateY(calc(var(--d) * var(--d) * 4%)) rotate(calc(var(--d) * 7deg));
+    transition: transform .8s var(--ease-expo) calc(.45s + var(--k) * .1s + var(--i) * .06s), border-color .3s, box-shadow .4s;
+  }
+  /* depois que a entrada acabou, o hover volta a ter o tempo dele */
+  :global(.js-anim) .st:global(.is-done) .fd .fd__card { transition: transform .55s var(--ease-expo) calc(var(--i) * 30ms), border-color .3s, box-shadow .4s; }
+  :global(.js-anim) .st:global(.is-in) .fd:hover .fd__card,
+  :global(.js-anim) .st:global(.is-in) .fd:focus-visible .fd__card,
+  :global(.js-anim) .st:global(.is-in) .fd:active .fd__card {
+    transform: translateX(calc(var(--d) * 46%)) translateY(calc(-14% + var(--d) * var(--d) * 4%)) rotate(calc(var(--d) * 8deg));
+  }
+  :global(.js-anim) .st:global(.is-in) .st__extra { opacity: 1; transition: opacity .8s var(--ease-out) .9s; }
+</style>
