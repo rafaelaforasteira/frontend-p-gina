@@ -1,44 +1,35 @@
 /**
- * MANIFESTO — a entrada acompanha a rolagem (scrub): conforme a pessoa desce, as 3 linhas
- * saem do desfoque uma atrás da outra e, no fim, o grafite risca "realidades" e "visuais.".
- * Começa assim que o topo da seção aparece embaixo da tela e termina com a frase perto do centro.
- * Subindo a página, volta junto.
+ * MANIFESTO — entrada única: quando a frase aparece na tela, roda uma vez e acabou
+ * (não acompanha a rolagem, não volta ao subir):
+ *   linha 1 → linha 2 (cada uma surgindo do desfoque) → grafite em "realidades" e "visuais."
  */
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { $ } from './textfx';
-
-gsap.registerPlugin(ScrollTrigger);
+import { wait, $ } from './textfx';
 
 export function initManifesto() {
   const sec = $('[data-manifesto]');
   if (!sec || !document.documentElement.classList.contains('js-anim')) return; // sem animação: já está tudo no lugar
 
-  const lines = sec.querySelectorAll<HTMLElement>('[data-mf-in]');
-  const title = $('.mf__title', sec);
-  const strokes = sec.querySelectorAll('.mf__spray path:not(.drip)');
-  const drips = sec.querySelectorAll('.mf__spray .drip');
+  const title = $('.mf__title', sec) ?? sec;
+  const lines = [...sec.querySelectorAll<HTMLElement>('[data-mf-in]')];
+  const vis = [...sec.querySelectorAll<HTMLElement>('.mf__vis')];
 
-  gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: {
-      trigger: title ?? sec,
-      start: 'top 98%',     // topo da frase acabou de aparecer embaixo da tela
-      // frase quase no centro → tudo pronto; mas nunca depois do fim da página
-      // (enquanto ela for a última seção, a rolagem acaba antes disso e o grafite ficaria pela metade)
-      end: () => {
-        const r = (title ?? sec).getBoundingClientRect();
-        const centerAt55 = scrollY + r.top + r.height / 2 - innerHeight * 0.55;
-        return Math.min(centerAt55, ScrollTrigger.maxScroll(window) - 2);
-      },
-      invalidateOnRefresh: true,
-      scrub: 0.5,           // segue a rolagem com uma suavizada
-    },
-  })
-    .to(lines, {
-      opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', letterSpacing: '.005em',
-      duration: 1, ease: 'power2.out', stagger: 0.35,
-    })
-    .to(strokes, { strokeDashoffset: 0, duration: 0.45, stagger: 0.15 }, '-=0.15')
-    .to(drips, { strokeDashoffset: 0, duration: 0.4, stagger: 0.1 }, '-=0.2');
+  const run = async () => {
+    for (const l of lines) {
+      l.classList.add('is-in');
+      await wait(220);
+    }
+    await wait(450);
+    for (const v of vis) {
+      v.classList.add('is-drawn');
+      await wait(160);
+    }
+  };
+
+  // dispara assim que a frase entra um pouco na tela (12% acima da borda de baixo)
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    run();
+  }, { rootMargin: '0px 0px -12% 0px' });
+  io.observe(title);
 }
